@@ -30,6 +30,7 @@ html{scroll-padding-top:20px}
 .mast .lead{margin:0;color:#cfe5d6;font-size:15px}
 .win{display:flex;flex-wrap:wrap;gap:2px 18px;margin-top:6px;font-size:13.5px;color:#a9d1b8}
 .win b{color:#fff;font-weight:600;font-variant-numeric:tabular-nums}
+.win .sched{opacity:.8}
 .stat{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:26px}
 .stat a{text-decoration:none;padding:10px 10px 9px;border-radius:12px;background:#ffffff14;border:1px solid #ffffff1f;transition:background .2s}
 .stat a:hover,.stat a:focus-visible{background:#ffffff26;outline:none}
@@ -46,7 +47,7 @@ html{scroll-padding-top:20px}
 <div class="w">
 <div class="brand"><i></i>IB GROUP BRIEFING</div>
 <h1 id="hl">IB 뉴스 업데이트</h1>
-<div class="win"><span>조회 기준 <b id="win">—</b></span><span>요약 갱신 <b id="upd">—</b></span></div>
+<div class="win"><span>최종 갱신 <b id="upd">—</b></span><span>조회 기준 <b id="win">—</b></span><span class="sched">매일 오전 6:40경 자동 갱신</span></div>
 <div class="stat" id="counts"></div>
 <div class="stale" id="stale"></div>
 </div>
@@ -167,7 +168,7 @@ function render(){
 document.getElementById('old').addEventListener('change',e=>{showOld=e.target.checked;try{localStorage.setItem('ibOld',showOld?'1':'0')}catch(err){}render()});
 const warn=t=>{const st=document.getElementById('stale');st.style.display='block';st.textContent=t};
 fetch('news.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{DATA=j;const u=new Date(j.updated);
- if(!isNaN(u)){document.getElementById('upd').textContent=`${u.getFullYear()}.${f(u)} ${String(u.getHours()).padStart(2,'0')}:${String(u.getMinutes()).padStart(2,'0')}`;
+ if(!isNaN(u)){try{const k=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(u).reduce((o,x)=>(o[x.type]=x.value,o),{});document.getElementById('upd').textContent=`${k.year}.${k.month}.${k.day}(${k.weekday}) ${k.hour}:${k.minute} KST`}catch(e){document.getElementById('upd').textContent=String(j.updated)}
   const gap=Math.floor((Date.now()-u)/DAY);if(gap>=2)warn(`요약이 ${gap}일째 갱신되지 않았습니다. 7일 지난 기사는 자동으로 빠지며, 실시간 버튼은 항상 최신입니다.`)}
  render()}).catch(()=>{DATA={items:[]};render();warn('요약 데이터를 불러오지 못했습니다. 각 섹션의 실시간 버튼으로 최신 뉴스를 확인하세요.')});
 }
