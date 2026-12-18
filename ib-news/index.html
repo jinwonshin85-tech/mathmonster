@@ -176,10 +176,22 @@ function render(){
 }
 document.getElementById('old').addEventListener('change',e=>{showOld=e.target.checked;try{localStorage.setItem('ibOld',showOld?'1':'0')}catch(err){}render()});
 const warn=t=>{const st=document.getElementById('stale');st.style.display='block';st.textContent=t};
+const SK='ibScroll';
+try{history.scrollRestoration='manual'}catch(e){}
+function savePos(href){try{let o=0;if(href){const a=[...document.querySelectorAll('.it h3 a')].find(x=>x.getAttribute('href')===href);if(a)o=a.closest('.it').getBoundingClientRect().top}sessionStorage.setItem(SK,JSON.stringify({y:scrollY,href:href||'',o,t:Date.now()}))}catch(e){}}
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="http"]');if(a){const h3=a.closest('.it h3');savePos(h3?a.getAttribute('href'):'')}},true);
+addEventListener('pagehide',()=>{try{const p=JSON.parse(sessionStorage.getItem(SK)||'null');if(!p||Date.now()-p.t>2000)savePos('')}catch(e){savePos('')}});
+let restored=false;
+function restorePos(){if(restored)return;restored=true;let p=null;try{p=JSON.parse(sessionStorage.getItem(SK)||'null')}catch(e){}
+ let nav='';try{nav=(performance.getEntriesByType('navigation')[0]||{}).type||''}catch(e){}
+ if(!p||(nav!=='back_forward'&&!(nav===''&&Date.now()-p.t<1800e3)))return;
+ const go=()=>{let y=p.y;if(p.href){const a=[...document.querySelectorAll('.it h3 a')].find(x=>x.getAttribute('href')===p.href);if(a)y=a.closest('.it').getBoundingClientRect().top+scrollY-p.o}scrollTo(0,Math.max(0,y))};
+ go();requestAnimationFrame(go);setTimeout(go,350);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(go)}
+addEventListener('pageshow',e=>{if(e.persisted){restored=false;restorePos()}});
 fetch('news.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{DATA=j;const u=new Date(j.updated);
  if(!isNaN(u)){try{const k=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(u).reduce((o,x)=>(o[x.type]=x.value,o),{});document.getElementById('upd').textContent=`${k.year}.${k.month}.${k.day}(${k.weekday}) ${k.hour}:${k.minute} KST`}catch(e){document.getElementById('upd').textContent=String(j.updated)}
   const gap=Math.floor((Date.now()-u)/DAY);if(gap>=2)warn(`요약이 ${gap}일째 갱신되지 않았습니다. 72시간 지난 기사는 '지난기사'로 넘어가며, 실시간 버튼은 항상 최신입니다.`)}
- render()}).catch(()=>{DATA={items:[]};render();warn('요약 데이터를 불러오지 못했습니다. 각 섹션의 실시간 버튼으로 최신 뉴스를 확인하세요.')});
+ render();restorePos()}).catch(()=>{DATA={items:[]};render();restorePos();warn('요약 데이터를 불러오지 못했습니다. 각 섹션의 실시간 버튼으로 최신 뉴스를 확인하세요.')});
 }
 </script>
 </body>
